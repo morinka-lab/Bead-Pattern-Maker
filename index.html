@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bead Pattern Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
+<style>
+  /* Design tokens — from DESIGN.md (dark "chalkboard" system) */
+  :root {
+    --color-just-black: #0e100f;
+    --color-surface-cream: #fffce1;
+    --color-surface-50: #7c7c6f;
+    --color-surface-25: #42433d;
+    --color-off-black: #191919;
+    --color-shockingly-green: #0ae448;
+    --gradient-shockingly-green: linear-gradient(114.41deg, #0ae448 20.74%, #abff84 65.5%);
+    --color-light-green: #abff84;
+    --color-orangey: #ff8709;
+    --color-pink: #fec5fb;
+    --color-lilac: #9d95ff;
+    --color-blue: #00bae2;
+
+    /* Mori substitute (per DESIGN.md: Inter Tight, Söhne or DM Sans) */
+    --font-mori: 'DM Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+    --text-caption: 14px; --text-body-sm: 16px; --text-body: 19px; --text-body-lg: 23px;
+    --radius-cards: 8px; --radius-buttons: 100px;
+    --card-padding: 24px; --element-gap: 16px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; font-family: var(--font-mori); font-size: var(--text-body-sm); line-height: 1.15; letter-spacing: -0.01em;
+    color: var(--color-surface-cream); background: var(--color-just-black);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  header { padding: 48px 0 32px; border-bottom: 1px solid var(--color-surface-25); }
+  .eyebrow { font-size: var(--text-body-sm); color: var(--color-surface-cream); margin: 0 0 16px; }
+  header h1 {
+    margin: 0; font-weight: 600; font-size: clamp(44px, 8vw, 101px); line-height: 0.95; letter-spacing: -0.02em;
+  }
+  header h1 span {
+    background: var(--gradient-shockingly-green); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { margin: 20px 0 0; color: var(--color-surface-50); font-size: var(--text-body); line-height: 1.38; max-width: 720px; }
+
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 24px; padding: 32px 0 80px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .wrap { padding: 0 16px; } }
+
+  /* Cards = nested panels */
+  .card {
+    background: var(--color-off-black); border: 1px solid var(--color-surface-25); border-radius: var(--radius-cards);
+    padding: var(--card-padding); margin-bottom: 24px;
+  }
+  .card h2 { font-size: var(--text-body); font-weight: 400; margin: 0 0 var(--element-gap); color: var(--cat, var(--color-surface-cream)); }
+  .card h2::before { content: '{ '; color: var(--color-surface-cream); }
+  .card h2::after  { content: ' }'; color: var(--color-surface-cream); }
+  .card h2 small { font-size: var(--text-caption); color: var(--color-surface-50); }
+  .cat-image   { --cat: var(--color-pink); }
+  .cat-board   { --cat: var(--color-orangey); }
+  .cat-pattern { --cat: var(--color-lilac); }
+  .cat-beads   { --cat: var(--color-blue); }
+  .cat-stage   { --cat: var(--color-light-green); }
+
+  label.row, .row { display: flex; align-items: center; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+  .row > .lbl { width: 96px; color: var(--color-surface-50); flex-shrink: 0; font-size: var(--text-caption); }
+
+  select, input[type=number] {
+    font: inherit; font-size: var(--text-caption); color: var(--color-surface-cream); background: var(--color-just-black);
+    padding: 8px 12px; border: 1px solid var(--color-surface-25); border-radius: var(--radius-cards); min-width: 0;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--color-surface-cream); }
+  select option { background: var(--color-off-black); color: var(--color-surface-cream); }
+  input[type=number] { width: 84px; }
+  select { flex: 1; }
+  input[type=range] { flex: 1; accent-color: var(--color-shockingly-green); }
+  .row > span:last-child:not(.lbl) { font-size: var(--text-caption); color: var(--color-surface-50); font-variant-numeric: tabular-nums; }
+
+  /* Segmented toggles: outlined pills, active = cream hairline */
+  .seg { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--color-surface-25); border-radius: var(--radius-buttons); }
+  .seg button {
+    font: inherit; font-size: var(--text-caption); font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; background: transparent; color: var(--color-surface-50);
+    padding: 6px 14px; border-radius: var(--radius-buttons);
+  }
+  .seg button.on { border-color: var(--color-surface-cream); color: var(--color-surface-cream); }
+
+  .shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .shapes button {
+    font: inherit; font-size: var(--text-caption); cursor: pointer; color: var(--color-surface-50);
+    border: 1px solid var(--color-surface-25); background: transparent; border-radius: var(--radius-cards); padding: 10px 2px 8px;
+  }
+  .shapes button svg { display: block; margin: 0 auto 6px; width: 26px; height: 26px; }
+  .shapes button:hover { color: var(--color-surface-cream); }
+  .shapes button.on { border-color: var(--color-surface-cream); color: var(--color-surface-cream); }
+
+  .hint { color: var(--color-surface-50); font-size: var(--text-caption); line-height: 1.4; margin: 8px 0; }
+  .drop {
+    border: 1px dashed var(--color-surface-50); border-radius: var(--radius-cards); padding: 24px 16px; text-align: center;
+    cursor: pointer; color: var(--color-surface-50); font-size: var(--text-caption); line-height: 1.4;
+  }
+  .drop strong { color: var(--color-surface-cream); font-size: var(--text-body-sm); font-weight: 600; }
+  .drop:hover, .drop.over { border-color: var(--color-pink); }
+  .thumbs { display: flex; gap: 12px; margin-top: 16px; }
+  .thumbs figure { margin: 0; flex: 1; text-align: center; font-size: var(--text-caption); color: var(--color-surface-50); }
+  .thumbs canvas {
+    width: 100%; height: 110px; object-fit: contain; border-radius: var(--radius-cards); border: 1px solid var(--color-surface-25);
+    margin-bottom: 6px; background: repeating-conic-gradient(#232421 0 25%, #191919 0 50%) 0 0 / 12px 12px;
+  }
+
+  /* Buttons: outlined cream pills; primary = gradient-stroked pill */
+  .btn {
+    font: inherit; font-size: var(--text-body-sm); font-weight: 600; line-height: 1.05; cursor: pointer;
+    color: var(--color-surface-cream); background: transparent;
+    border: 1px solid var(--color-surface-cream); border-radius: var(--radius-buttons); padding: 11px 20px;
+  }
+  .btn:hover:not(:disabled) { border-color: rgba(255, 252, 225, .8); color: rgba(255, 252, 225, .85); }
+  .btn.primary {
+    border: 1.5px solid transparent;
+    background: linear-gradient(var(--color-off-black), var(--color-off-black)) padding-box, var(--gradient-shockingly-green) border-box;
+  }
+  .btn:disabled { opacity: .35; cursor: default; }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .btn { font-size: var(--text-caption); padding: 9px 16px; }
+  .toolbar .hint { margin: 0 0 0 8px; }
+  #status { font-size: var(--text-caption); color: var(--color-surface-50); min-height: 20px; margin-bottom: 8px; }
+  #status.err { color: var(--color-orangey); }
+  .stage-wrap { overflow: auto; text-align: center; }
+  #board { cursor: crosshair; max-width: 100%; touch-action: none; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--color-just-black); cursor: pointer;
+    box-shadow: 0 0 0 1px var(--color-surface-50); flex-shrink: 0; }
+  .sw.sel { box-shadow: 0 0 0 2px var(--color-surface-cream); }
+  .sw.off { position: relative; box-shadow: inset 0 0 0 12px rgba(0, 0, 0, .55), 0 0 0 1px var(--color-surface-25); }
+  .sw.off::before, .sw.off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 32px; height: 3px; border-radius: 2px;
+    background: rgb(255, 252, 225); box-shadow: 0 0 0 1px var(--color-just-black); transform: translate(-50%, -50%) rotate(-45deg); }
+  .sw.off::after { transform: translate(-50%, -50%) rotate(45deg); }
+  .palette-label { color: var(--color-surface-50); font-size: var(--text-caption); margin: 12px 0 8px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 24px; margin-top: 8px; font-size: var(--text-caption); }
+  .legend div { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 0; border-bottom: 1px solid var(--color-surface-25); }
+  .legend b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card h2.sub { margin-top: 24px; }
+  details summary { cursor: pointer; color: var(--color-surface-50); font-size: var(--text-caption); margin: 12px 0 8px; }
+  details summary:hover { color: var(--color-surface-cream); }
+  .info {
+    border: 1px solid var(--color-surface-25); border-radius: var(--radius-cards); padding: 10px 12px;
+    font-size: var(--text-caption); color: var(--color-surface-50);
+  }
+  .info b { color: var(--color-surface-cream); font-weight: 600; }
+
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    body { background: #fff; color: #000; }
+    header, main { display: none !important; }
+    #printArea { display: block; }
+    .page { page-break-after: always; break-after: page; font: 10pt var(--font-mori); color: #000; }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+    .page h3 { margin: 0 0 2mm; font-size: 11pt; }
+    .page p { margin: 0 0 3mm; font-size: 8.5pt; }
+    .page svg { display: block; }
+    .plegend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 6mm; }
+    .plegend div { display: flex; align-items: center; gap: 2mm; }
+    .plegend i { width: 5mm; height: 5mm; border-radius: 50%; border: .3mm solid #000; display: inline-block;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">{ Iron beads · classic midi 5&nbsp;mm }</p>
+  <h1>Bead Pattern <span>Maker</span></h1>
+  <p>Turn any picture into a fuse-bead pattern and print it 1:1 to slide under your pegboard.</p>
+</header>
+
+<main>
+  <aside>
+    <div class="card cat-image">
+      <h2>Image</h2>
+      <div class="drop" id="drop">
+        <strong>Drop an image here</strong><br>or click to choose a file
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <label class="row"><span class="lbl">Background</span>
+        <select id="bgMode">
+          <option value="auto">Auto-detect</option>
+          <option value="clean">Clean drawing / white background</option>
+          <option value="photo">Photo – find main object (AI)</option>
+          <option value="none">Keep whole image</option>
+        </select>
+      </label>
+      <label class="row" id="tolRow"><span class="lbl">BG tolerance</span>
+        <input type="range" id="tol" min="5" max="120" value="40"><span id="tolVal">40</span>
+      </label>
+      <div class="hint" id="bgHint"></div>
+      <div class="thumbs" id="thumbs" hidden>
+        <figure><canvas id="thumbSrc"></canvas><figcaption>Original</figcaption></figure>
+        <figure><canvas id="thumbFg"></canvas><figcaption>Cut-out object</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="card cat-board">
+      <h2>Pegboard</h2>
+      <div class="shapes" id="shapes">
+        <button data-shape="square" class="on"><svg viewBox="0 0 26 26"><rect x="3" y="3" width="20" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>Square</button>
+        <button data-shape="rectangle"><svg viewBox="0 0 26 26"><rect x="1" y="6" width="24" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>Rectangle</button>
+        <button data-shape="circle"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>Circle</button>
+        <button data-shape="heart"><svg viewBox="0 0 26 26"><path d="M13 22 C4 15 2 11 2 8 a5.5 5.5 0 0 1 11-1 a5.5 5.5 0 0 1 11 1 c0 3-2 7-11 14z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Heart</button>
+      </div>
+      <label class="row"><span class="lbl">Preset</span><select id="preset"></select></label>
+      <div class="row"><span class="lbl">Size in</span>
+        <div class="seg" id="unit"><button data-unit="beads" class="on">beads</button><button data-unit="mm">mm</button></div>
+      </div>
+      <div class="row"><span class="lbl" id="wLbl">Width</span><input type="number" id="w" min="3" step="1" value="29"><span class="u">beads</span></div>
+      <div class="row" id="hRow"><span class="lbl">Height</span><input type="number" id="h" min="3" step="1" value="29"><span class="u">beads</span></div>
+      <label class="row"><span class="lbl">Bead pitch</span><input type="number" id="pitch" min="2" max="12" step="0.1" value="5"><span>mm</span></label>
+      <div class="info" id="sizeInfo"></div>
+      <div class="hint">Pitch = distance between peg centres. Classic midi boards ≈ 5 mm. Measure 10 pegs on your board and divide by 10 for best accuracy.</div>
+    </div>
+
+    <div class="card cat-pattern">
+      <h2>Pattern</h2>
+      <label class="row"><span class="lbl">Max colours</span><input type="range" id="maxColors" min="2" max="30" value="12"><span id="maxColorsVal">12</span></label>
+      <label class="row"><span class="lbl">Fill board</span><input type="range" id="fill" min="30" max="100" value="100"><span id="fillVal">100%</span></label>
+      <label class="row"><span class="lbl">Colour pick</span>
+        <select id="sampling">
+          <option value="dominant">Dominant colour (best for drawings)</option>
+          <option value="average">Average colour (best for photos)</option>
+        </select>
+      </label>
+      <div class="palette-label">Available bead colours (click to disable)</div>
+      <div class="swatches" id="paletteToggles"></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card">
+      <div class="toolbar">
+        <div class="seg" id="tool"><button data-tool="paint" class="on">✎ Paint</button><button data-tool="erase">⌫ Erase</button></div>
+        <span class="hint">Brush:</span><span class="sw" id="brushSw" title="Current brush colour"></span>
+        <span class="spacer"></span>
+        <button class="btn" id="clear" disabled>✕ Clear</button>
+        <button class="btn" id="regen" disabled>↻ Regenerate</button>
+        <button class="btn" id="png" disabled>⬇ PNG</button>
+        <button class="btn primary" id="print" disabled>🖨 Print 1:1</button>
+      </div>
+      <div id="status"></div>
+      <div class="stage-wrap">
+        <canvas id="board" hidden></canvas>
+      </div>
+    </div>
+    <div class="card cat-beads">
+      <h2>Brush colour</h2>
+      <div class="swatches" id="brushPalette"></div>
+      <h2 class="sub">Beads needed <small id="total"></small></h2>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="printArea"></div>
+
+<script type="module">
+// ---------------------------------------------------------------- palette
+// Typical classic (midi) fuse-bead colours. Hex values are approximations.
+const PALETTE = [
+  ['White','#F4F4F2'],['Cream','#EFE3B5'],['Pastel yellow','#F7EE8C'],['Yellow','#F5D215'],['Orange','#EE7A22'],
+  ['Peach','#F6C9A6'],['Beige','#D9B98A'],['Light brown','#B07B4A'],['Teddy brown','#C1884F'],['Brown','#6B3F2A'],
+  ['Reddish brown','#9B3A2B'],['Pastel red','#F08A8A'],['Red','#C8202C'],['Dark red','#8A1C26'],['Burgundy','#5A1E2E'],
+  ['Pastel pink','#F4B8D2'],['Pink','#F08DB8'],['Cerise','#E0457B'],['Claret','#8C2048'],['Pastel purple','#B99AD6'],
+  ['Purple','#6A3E92'],['Pastel blue','#8DB8E6'],['Azure','#4FC3E8'],['Light blue','#3E8FD0'],['Dark blue','#1F3C8C'],
+  ['Turquoise','#2FA9B9'],['Pastel green','#9ED9A4'],['Light green','#6DC066'],['Green','#1D8A4A'],['Dark green','#1E4D2B'],
+  ['Light grey','#C8CACC'],['Grey','#8E9396'],['Dark grey','#4D5257'],['Black','#1E1E1E'],
+].map(([name, hex], i) => {
+  const rgb = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+  return { i, name, hex, rgb, lab: rgb2lab(...rgb), on: true };
+});
+
+function rgb2lab(r, g, b) {
+  [r, g, b] = [r, g, b].map(v => { v /= 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; });
+  let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+  let y = r * 0.2126 + g * 0.7152 + b * 0.0722;
+  let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  x = f(x); y = f(y); z = f(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const labDist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+let nearestCache = new Int16Array(32768).fill(-1);
+function nearest(r, g, b) {
+  const key = (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3);
+  let v = nearestCache[key];
+  if (v >= 0) return v;
+  const lab = rgb2lab(r, g, b);
+  let best = -1, bd = Infinity;
+  for (const c of PALETTE) if (c.on) { const d = labDist(lab, c.lab); if (d < bd) { bd = d; best = c.i; } }
+  nearestCache[key] = best;
+  return best;
+}
+
+// ---------------------------------------------------------------- DOM / state
+const $ = id => document.getElementById(id);
+const state = {
+  shape: 'square', unit: 'beads',
+  src: null,          // canvas with the uploaded image (downscaled)
+  fg: null,           // {w,h,data} cropped foreground with alpha
+  aiAlpha: null,      // cached AI mask for current image
+  W: 29, H: 29, mask: null, grid: null,
+  brush: PALETTE.findIndex(c => c.name === 'Black'), tool: 'paint',
+};
+
+const PRESETS = {
+  square:    [['Large square 29 × 29', 29, 29], ['Small square 15 × 15', 15, 15], ['4 joined boards 58 × 58', 58, 58]],
+  rectangle: [['Rectangle 29 × 15', 29, 15], ['2 joined boards 58 × 29', 58, 29], ['Portrait 20 × 30', 20, 30]],
+  circle:    [['Large circle Ø 29', 29, 29], ['Small circle Ø 17', 17, 17]],
+  heart:     [['Large heart 29 × 27', 29, 27], ['Small heart 17 × 16', 17, 16]],
+};
+
+function setStatus(msg, err = false) { $('status').textContent = msg; $('status').classList.toggle('err', err); }
+const pitch = () => Math.max(1, parseFloat($('pitch').value) || 5);
+
+// ---------------------------------------------------------------- board size UI
+function fillPresets() {
+  const sel = $('preset');
+  sel.innerHTML = PRESETS[state.shape].map((p, k) => `<option value="${k}">${p[0]}</option>`).join('') + '<option value="custom">Custom…</option>';
+  applyPreset(0);
+}
+function applyPreset(k) {
+  const p = PRESETS[state.shape][k];
+  if (!p) return;
+  setSizeInputs(p[1], p[2]);
+}
+function setSizeInputs(wBeads, hBeads) {
+  const f = state.unit === 'mm' ? pitch() : 1;
+  $('w').value = +(wBeads * f).toFixed(1);
+  $('h').value = +(hBeads * f).toFixed(1);
+  onSizeChange();
+}
+function readDims() {
+  const toBeads = v => Math.max(3, Math.min(150, Math.round(state.unit === 'mm' ? v / pitch() : v)));
+  let W = toBeads(parseFloat($('w').value) || 29);
+  let H = toBeads(parseFloat($('h').value) || 29);
+  if (state.shape === 'square' || state.shape === 'circle') H = W;
+  return { W, H };
+}
+function onSizeChange() {
+  const { W, H } = readDims();
+  const sq = state.shape === 'square' || state.shape === 'circle';
+  $('hRow').hidden = sq;
+  $('wLbl').textContent = state.shape === 'circle' ? 'Diameter' : sq ? 'Side' : 'Width';
+  document.querySelectorAll('.u').forEach(e => e.textContent = state.unit);
+  for (const id of ['w', 'h']) { $(id).step = state.unit === 'mm' ? '0.5' : '1'; }
+  const p = pitch();
+  $('sizeInfo').innerHTML = `<b>${W} × ${H}</b> beads &nbsp;·&nbsp; ${(W * p).toFixed(1)} × ${(H * p).toFixed(1)} mm`;
+  state.W = W; state.H = H;
+  state.mask = boardMask(state.shape, W, H);
+  buildPattern();
+}
+
+function boardMask(shape, W, H) {
+  const m = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let on = 1;
+    if (shape === 'circle') {
+      const dx = (i + 0.5 - W / 2) / (W / 2), dy = (j + 0.5 - H / 2) / (H / 2);
+      on = dx * dx + dy * dy <= 1 + 0.6 / W;
+    } else if (shape === 'heart') {
+      const x = ((i + 0.5) / W) * 2.3 - 1.15;
+      const y = 1.27 - ((j + 0.5) / H) * 2.32;
+      on = (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0;
+    }
+    m[j * W + i] = on ? 1 : 0;
+  }
+  return m;
+}
+
+// ---------------------------------------------------------------- image loading
+async function loadFile(file) {
+  if (!file || !file.type.startsWith('image/')) { setStatus('Please choose an image file.', true); return; }
+  const bmp = await createImageBitmap(file);
+  const MAX = 900, s = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  state.src = c; state.aiAlpha = null;
+  drawThumb($('thumbSrc'), c);
+  $('thumbs').hidden = false;
+  await computeForeground();
+}
+
+function drawThumb(cv, src) {
+  cv.width = src.width; cv.height = src.height;
+  cv.getContext('2d').drawImage(src, 0, 0);
+}
+
+function detectMode(d, w, h) {
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) border.push(y * w, y * w + w - 1);
+  let transp = 0; const opaque = [];
+  for (const p of border) { if (d[p * 4 + 3] < 40) transp++; else opaque.push(p); }
+  if (transp / border.length > 0.2) return 'clean';
+  const bg = dominantColor(d, opaque);
+  let near = 0;
+  for (const p of opaque) if (rgbDist(d, p * 4, bg) < 35) near++;
+  return near / opaque.length > 0.8 ? 'clean' : 'photo';
+}
+function dominantColor(d, pixels) {
+  const counts = new Map();
+  for (const p of pixels) {
+    const k = (d[p * 4] >> 4) << 8 | (d[p * 4 + 1] >> 4) << 4 | (d[p * 4 + 2] >> 4);
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  let bk = 0, bc = -1;
+  for (const [k, c] of counts) if (c > bc) { bc = c; bk = k; }
+  // average actual pixels in the winning bucket
+  let r = 0, g = 0, b = 0, n = 0;
+  for (const p of pixels) {
+    const k = (d[p * 4] >> 4) << 8 | (d[p * 4 + 1] >> 4) << 4 | (d[p * 4 + 2] >> 4);
+    if (k === bk) { r += d[p * 4]; g += d[p * 4 + 1]; b += d[p * 4 + 2]; n++; }
+  }
+  return n ? [r / n, g / n, b / n] : [255, 255, 255];
+}
+const rgbDist = (d, o, c) => Math.hypot(d[o] - c[0], d[o + 1] - c[1], d[o + 2] - c[2]);
+
+// Flood fill from the image border: everything connected to the edge that looks like background becomes transparent.
+function floodBackground(d, w, h, tol) {
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) border.push(y * w, y * w + w - 1);
+  const bg = dominantColor(d, border.filter(p => d[p * 4 + 3] >= 40));
+  const isBg = p => d[p * 4 + 3] < 40 || rgbDist(d, p * 4, bg) <= tol;
+  const alpha = new Uint8Array(w * h);
+  for (let p = 0; p < w * h; p++) alpha[p] = d[p * 4 + 3];
+  const seen = new Uint8Array(w * h);
+  const stack = [];
+  for (const p of border) if (!seen[p] && isBg(p)) { seen[p] = 1; stack.push(p); }
+  while (stack.length) {
+    const p = stack.pop(); alpha[p] = 0;
+    const x = p % w, y = (p / w) | 0;
+    const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+    for (const q of nb) if (q >= 0 && !seen[q] && isBg(q)) { seen[q] = 1; stack.push(q); }
+  }
+  return alpha;
+}
+
+// Keep the largest connected blob plus any blob at least `minRatio` of its size (drops stray specks).
+function largestComponent(alpha, w, h, minRatio = 1) {
+  const lab = new Int32Array(w * h); let best = 0, bestSize = 0, id = 0; const sizes = [0];
+  for (let s = 0; s < w * h; s++) {
+    if (alpha[s] < 128 || lab[s]) continue;
+    id++; let size = 0; const st = [s]; lab[s] = id;
+    while (st.length) {
+      const p = st.pop(); size++;
+      const x = p % w, y = (p / w) | 0;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1])
+        if (q >= 0 && !lab[q] && alpha[q] >= 128) { lab[q] = id; st.push(q); }
+    }
+    sizes.push(size);
+    if (size > bestSize) { bestSize = size; best = id; }
+  }
+  const out = new Uint8Array(w * h);
+  for (let p = 0; p < w * h; p++) out[p] = lab[p] && (lab[p] === best || sizes[lab[p]] >= bestSize * minRatio) ? 255 : 0;
+  return out;
+}
+
+// AI salient-object segmentation (RMBG-1.4) running fully in the browser via transformers.js.
+let ai = null;
+async function loadAI() {
+  const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');
+  const progress_callback = p => {
+    if (p.status === 'progress' && p.total) setStatus(`Downloading AI model… ${Math.round(p.loaded / p.total * 100)}%`);
+  };
+  const model = await T.AutoModel.from_pretrained('briaai/RMBG-1.4', { config: { model_type: 'custom' }, progress_callback });
+  const processor = await T.AutoProcessor.from_pretrained('briaai/RMBG-1.4', {
+    config: {
+      do_normalize: true, do_pad: false, do_rescale: true, do_resize: true,
+      image_mean: [0.5, 0.5, 0.5], image_std: [1, 1, 1], feature_extractor_type: 'ImageFeatureExtractor',
+      resample: 2, rescale_factor: 1 / 255, size: { width: 1024, height: 1024 },
+    },
+  });
+  return { T, model, processor };
+}
+async function aiAlpha() {
+  if (state.aiAlpha) return state.aiAlpha;
+  setStatus('Loading AI background remover… (first run downloads the model, ~45 MB, then it is cached)');
+  ai ??= loadAI().catch(e => { ai = null; throw e; });
+  const { T, model, processor } = await ai;
+  setStatus('Finding the main object…');
+  const { width: w, height: h } = state.src;
+  const image = await T.RawImage.fromCanvas(state.src);
+  const { pixel_values } = await processor(image);
+  const { output } = await model({ input: pixel_values });
+  const mask = await T.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(w, h);
+  const a = new Uint8Array(w * h);
+  for (let p = 0; p < a.length; p++) a[p] = mask.data[p * mask.channels];
+  state.aiAlpha = a;
+  return a;
+}
+
+let fgBusy = 0;
+async function computeForeground() {
+  if (!state.src) return;
+  const token = ++fgBusy;
+  const { width: w, height: h } = state.src;
+  const img = state.src.getContext('2d').getImageData(0, 0, w, h);
+  const d = img.data;
+  const tol = +$('tol').value;
+  let mode = $('bgMode').value;
+  if (mode === 'auto') {
+    mode = detectMode(d, w, h);
+    $('bgHint').textContent = mode === 'clean'
+      ? 'Detected: clean drawing on plain background.'
+      : 'Detected: photo – using AI to find the main object.';
+  } else $('bgHint').textContent = '';
+  $('tolRow').hidden = mode === 'photo' || mode === 'none';
+
+  let alpha;
+  if (mode === 'none') {
+    alpha = new Uint8Array(w * h).fill(255);
+  } else if (mode === 'clean') {
+    alpha = floodBackground(d, w, h, tol);
+  } else {
+    try {
+      alpha = largestComponent(await aiAlpha(), w, h, 0.08);
+      setStatus('');
+    } catch (e) {
+      console.error(e);
+      setStatus('AI background removal unavailable (offline?). Used a simple edge-based cut-out instead.', true);
+      $('tolRow').hidden = false;
+      alpha = largestComponent(floodBackground(d, w, h, tol * 1.5), w, h);
+    }
+  }
+  if (token !== fgBusy) return;
+
+  // apply alpha & crop to object bounds
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x;
+    const a = Math.min(alpha[p], d[p * 4 + 3]);
+    d[p * 4 + 3] = a;
+    if (a >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) { setStatus('Could not find any object in the image. Try lowering the tolerance or another background mode.', true); state.fg = null; buildPattern(); return; }
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const crop = new ImageData(cw, ch);
+  for (let y = 0; y < ch; y++) crop.data.set(d.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x1 + 1) * 4), y * cw * 4);
+  state.fg = { w: cw, h: ch, data: crop.data };
+  const tc = $('thumbFg'); tc.width = cw; tc.height = ch; tc.getContext('2d').putImageData(crop, 0, 0);
+  buildPattern();
+}
+
+// ---------------------------------------------------------------- pattern generation
+function sampleGrid(rw, rh, cx, cy, sampling) {
+  const { W, H } = state, fg = state.fg, d = fg.data;
+  const grid = new Int16Array(W * H).fill(-1);
+  const rx = cx - rw / 2, ry = cy - rh / 2, K = 5;
+  const counts = new Uint16Array(PALETTE.length);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (i + 1 <= rx || i >= rx + rw || j + 1 <= ry || j >= ry + rh) continue;
+    let n = 0, tot = 0, r = 0, g = 0, b = 0;
+    counts.fill(0);
+    for (let a = 0; a < K; a++) for (let c = 0; c < K; c++) {
+      const u = (i + (a + 0.5) / K - rx) / rw, v = (j + (c + 0.5) / K - ry) / rh;
+      tot++;
+      if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+      const o = ((v * fg.h | 0) * fg.w + (u * fg.w | 0)) * 4;
+      if (d[o + 3] < 128) continue;
+      n++;
+      if (sampling === 'average') { r += d[o]; g += d[o + 1]; b += d[o + 2]; }
+      else counts[nearest(d[o], d[o + 1], d[o + 2])]++;
+    }
+    if (n / tot < 0.45) continue;
+    if (sampling === 'average') grid[j * W + i] = nearest(r / n | 0, g / n | 0, b / n | 0);
+    else { let bi = 0; for (let k = 1; k < counts.length; k++) if (counts[k] > counts[bi]) bi = k; grid[j * W + i] = bi; }
+  }
+  return grid;
+}
+
+function buildPattern() {
+  const { W, H, mask } = state;
+  if (!state.fg) { state.grid = new Int16Array(W * H).fill(-1); render(); return; }
+  // bounding box & centroid of usable pegs
+  let mx = 0, my = 0, n = 0, i0 = W, i1 = 0, j0 = H, j1 = 0;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (mask[j * W + i]) {
+    mx += i + 0.5; my += j + 0.5; n++;
+    i0 = Math.min(i0, i); i1 = Math.max(i1, i + 1); j0 = Math.min(j0, j); j1 = Math.max(j1, j + 1);
+  }
+  const bw = i1 - i0, bh = j1 - j0, aspect = state.fg.w / state.fg.h;
+  let rw = Math.min(bw, bh * aspect), rh = rw / aspect;
+  const cx = state.shape === 'heart' ? mx / n : (i0 + i1) / 2;
+  const cy = state.shape === 'heart' ? my / n : (j0 + j1) / 2;
+  const sampling = $('sampling').value;
+  let s = +$('fill').value / 100, grid;
+  // shrink until the picture fits inside the board shape (matters for circle & heart)
+  for (let t = 0; t < 40; t++) {
+    grid = sampleGrid(rw * s, rh * s, cx, cy, sampling);
+    let filled = 0, outside = 0;
+    for (let k = 0; k < grid.length; k++) if (grid[k] >= 0) { filled++; if (!mask[k]) outside++; }
+    if (outside <= Math.max(1, filled * 0.015)) break;
+    s *= 0.96;
+  }
+  for (let k = 0; k < grid.length; k++) if (!mask[k]) grid[k] = -1;
+
+  limitColors(grid, +$('maxColors').value);
+  removeStrays(grid, W, H);
+  state.grid = grid;
+  render();
+}
+
+function limitColors(grid, max) {
+  const counts = new Map();
+  for (const v of grid) if (v >= 0) counts.set(v, (counts.get(v) || 0) + 1);
+  if (counts.size <= max) return;
+  // keep the most used colours, but always keep very dark/very light details (eyes, highlights) if present
+  const sorted = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+  const keep = new Set(sorted.slice(0, max));
+  const remap = new Map();
+  for (const c of sorted) if (!keep.has(c)) {
+    let best = -1, bd = Infinity;
+    for (const k of keep) { const d = labDist(PALETTE[c].lab, PALETTE[k].lab); if (d < bd) { bd = d; best = k; } }
+    remap.set(c, best);
+  }
+  for (let k = 0; k < grid.length; k++) if (remap.has(grid[k])) grid[k] = remap.get(grid[k]);
+}
+
+// A bead whose colour matches none of its 4 neighbours, and whose neighbours mostly agree, takes the majority colour.
+function removeStrays(grid, W, H) {
+  const src = grid.slice();
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const v = src[j * W + i]; if (v < 0) continue;
+    const nb = [];
+    if (i > 0) nb.push(src[j * W + i - 1]); if (i < W - 1) nb.push(src[j * W + i + 1]);
+    if (j > 0) nb.push(src[(j - 1) * W + i]); if (j < H - 1) nb.push(src[(j + 1) * W + i]);
+    if (nb.length < 4 || nb.includes(v)) continue;
+    const c = new Map(); for (const x of nb) c.set(x, (c.get(x) || 0) + 1);
+    const [top, cnt] = [...c].sort((a, b) => b[1] - a[1])[0];
+    if (cnt >= 3 && top >= 0) grid[j * W + i] = top;
+  }
+}
+
+// ---------------------------------------------------------------- rendering
+const cv = $('board');
+let cellPx = 20, padPx = 20;
+function render() {
+  const { W, H, mask, grid } = state;
+  if (!grid) return;
+  cv.hidden = false;
+  const avail = Math.min(760, cv.parentElement.clientWidth - 8 || 760);
+  cellPx = Math.max(6, Math.min(26, Math.floor((avail - 40) / Math.max(W, H))));
+  padPx = Math.round(cellPx * 0.9);
+  const dpr = window.devicePixelRatio || 1;
+  const cw = W * cellPx + padPx * 2, ch = H * cellPx + padPx * 2;
+  cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  // board card
+  ctx.fillStyle = '#ffffff';   // white board — matches the printed sheet
+  ctx.beginPath(); ctx.roundRect(0, 0, cw, ch, 8); ctx.fill();
+  const r = cellPx * 0.46;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i; if (!mask[k]) continue;
+    const x = padPx + (i + 0.5) * cellPx, y = padPx + (j + 0.5) * cellPx;
+    ctx.beginPath();
+    if (grid[k] >= 0) {
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE[grid[k]].hex; ctx.fill();
+      ctx.lineWidth = Math.max(0.8, cellPx / 16); ctx.strokeStyle = '#0e100f'; ctx.stroke();
+    } else {
+      ctx.arc(x, y, Math.max(1, cellPx * 0.08), 0, Math.PI * 2);
+      ctx.fillStyle = '#7c7c6f'; ctx.fill();
+    }
+  }
+  renderLegend();
+  const has = !!state.fg;
+  $('print').disabled = $('png').disabled = $('regen').disabled = !has;
+  $('clear').disabled = !state.src;
+}
+
+function renderLegend() {
+  const counts = new Map(); let total = 0;
+  for (const v of state.grid) if (v >= 0) { counts.set(v, (counts.get(v) || 0) + 1); total++; }
+  const rows = [...counts].sort((a, b) => b[1] - a[1]);
+  $('total').textContent = total ? `(${total} total)` : '';
+  $('legend').innerHTML = rows.map(([c, n]) =>
+    `<div data-c="${c}"><span class="sw${c === state.brush ? ' sel' : ''}" style="background:${PALETTE[c].hex}"></span>${PALETTE[c].name}<b>${n}</b></div>`).join('')
+    || '<span class="hint">No beads yet.</span>';
+  state.lastCounts = rows;
+}
+
+function renderPalettes() {
+  $('paletteToggles').innerHTML = PALETTE.map(c =>
+    `<span class="sw${c.on ? '' : ' off'}" data-c="${c.i}" title="${c.name}" style="background:${c.hex}"></span>`).join('');
+  $('brushPalette').innerHTML = PALETTE.map(c =>
+    `<span class="sw${c.i === state.brush ? ' sel' : ''}" data-c="${c.i}" title="${c.name}" style="background:${c.hex}"></span>`).join('');
+  $('brushSw').style.background = PALETTE[state.brush].hex;
+  $('brushSw').title = PALETTE[state.brush].name;
+}
+function setBrush(c) { state.brush = c; state.tool = 'paint'; setSeg('tool', 'paint'); renderPalettes(); renderLegend(); }
+
+// ---------------------------------------------------------------- painting
+let painting = false;
+function paintAt(ev) {
+  const rect = cv.getBoundingClientRect();
+  const scale = rect.width / (state.W * cellPx + padPx * 2);
+  const i = Math.floor(((ev.clientX - rect.left) / scale - padPx) / cellPx);
+  const j = Math.floor(((ev.clientY - rect.top) / scale - padPx) / cellPx);
+  if (i < 0 || j < 0 || i >= state.W || j >= state.H) return;
+  const k = j * state.W + i;
+  if (!state.mask[k]) return;
+  const v = state.tool === 'erase' ? -1 : state.brush;
+  if (state.grid[k] !== v) { state.grid[k] = v; render(); }
+}
+cv.addEventListener('pointerdown', e => { painting = true; cv.setPointerCapture(e.pointerId); paintAt(e); });
+cv.addEventListener('pointermove', e => { if (painting) paintAt(e); });
+cv.addEventListener('pointerup', () => painting = false);
+
+// ---------------------------------------------------------------- export / print
+$('png').onclick = () => {
+  const a = document.createElement('a'); a.download = 'bead-pattern.png'; a.href = cv.toDataURL('image/png'); a.click();
+};
+
+function patternSVG(i0, j0, tw, th) {
+  const p = pitch(), { W, mask, grid } = state;
+  const m = 2; // mm margin around the pegs
+  const wmm = tw * p + 2 * m, hmm = th * p + 2 * m;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${wmm}mm" height="${hmm}mm" viewBox="${-m} ${-m} ${wmm} ${hmm}">`;
+  s += `<rect x="${-m + 0.2}" y="${-m + 0.2}" width="${wmm - 0.4}" height="${hmm - 0.4}" rx="2" fill="none" stroke="#999" stroke-width="0.25" stroke-dasharray="1 1"/>`;
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+    const k = (j0 + j) * W + i0 + i; if (!mask[k]) continue;
+    const x = ((i + 0.5) * p).toFixed(2), y = ((j + 0.5) * p).toFixed(2);
+    s += grid[k] >= 0
+      ? `<circle cx="${x}" cy="${y}" r="${(p * 0.46).toFixed(2)}" fill="${PALETTE[grid[k]].hex}" stroke="#000" stroke-width="0.25"/>`
+      : `<circle cx="${x}" cy="${y}" r="0.45" fill="#555"/>`;
+  }
+  return s + '</svg>';
+}
+
+$('print').onclick = () => {
+  const p = pitch(), { W, H } = state;
+  // printable area on A4 with 10 mm margins ≈ 190 × 277 mm; leave room for headers
+  const perX = Math.floor(184 / p), perY = Math.floor(240 / p);
+  const nx = Math.ceil(W / perX), ny = Math.ceil(H / perY);
+  const tw = Math.ceil(W / nx), th = Math.ceil(H / ny);
+  let html = '';
+  const ruler = `<svg width="52mm" height="6mm" viewBox="-1 0 52 6"><path d="M0 1v4M50 1v4M0 3h50" stroke="#000" stroke-width="0.3" fill="none"/>${
+    [10, 20, 30, 40].map(x => `<path d="M${x} 2v2" stroke="#000" stroke-width="0.2"/>`).join('')}</svg>`;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    const i0 = x * tw, j0 = y * th, w = Math.min(tw, W - i0), h = Math.min(th, H - j0);
+    const part = nx * ny > 1 ? ` — part ${y * nx + x + 1} of ${nx * ny} (columns ${i0 + 1}–${i0 + w}, rows ${j0 + 1}–${j0 + h})` : '';
+    html += `<div class="page"><h3>Bead pattern ${W} × ${H}${part}</h3>
+      <p>Print at <b>100% / Actual size</b> (turn off “Fit to page”). Check: this bar must measure exactly 50 mm → ${ruler}</p>
+      ${patternSVG(i0, j0, w, h)}</div>`;
+  }
+  const total = state.lastCounts.reduce((a, r) => a + r[1], 0);
+  html += `<div class="page"><h3>Colours — ${total} beads</h3><div class="plegend">${
+    state.lastCounts.map(([c, n]) => `<div><i style="background:${PALETTE[c].hex}"></i>${PALETTE[c].name}: <b>${n}</b></div>`).join('')}</div></div>`;
+  $('printArea').innerHTML = html;
+  window.print();
+};
+
+// ---------------------------------------------------------------- wiring
+function setSeg(id, val) {
+  document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', Object.values(b.dataset)[0] === val));
+}
+$('shapes').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.shape = b.dataset.shape;
+  document.querySelectorAll('#shapes button').forEach(x => x.classList.toggle('on', x === b));
+  fillPresets();
+};
+$('preset').onchange = e => { if (e.target.value !== 'custom') applyPreset(+e.target.value); };
+$('unit').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.unit === state.unit) return;
+  const { W, H } = readDims();
+  state.unit = b.dataset.unit; setSeg('unit', state.unit);
+  setSizeInputs(W, H);
+};
+for (const id of ['w', 'h']) $(id).oninput = () => { $('preset').value = 'custom'; onSizeChange(); };
+$('pitch').oninput = () => onSizeChange();
+$('tool').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.tool = b.dataset.tool; setSeg('tool', state.tool); };
+
+let deb;
+const debounced = fn => () => { clearTimeout(deb); deb = setTimeout(fn, 120); };
+$('tol').oninput = () => { $('tolVal').textContent = $('tol').value; debounced(computeForeground)(); };
+$('bgMode').onchange = () => computeForeground();
+$('maxColors').oninput = () => { $('maxColorsVal').textContent = $('maxColors').value; debounced(buildPattern)(); };
+$('fill').oninput = () => { $('fillVal').textContent = $('fill').value + '%'; debounced(buildPattern)(); };
+$('sampling').onchange = () => buildPattern();
+$('clear').onclick = () => {
+  fgBusy++;                                   // cancel any cut-out still running
+  state.src = state.fg = state.aiAlpha = null;
+  $('file').value = '';
+  $('thumbs').hidden = true;
+  $('bgHint').textContent = '';
+  setStatus('');
+  buildPattern();
+};
+$('regen').onclick = () => buildPattern();
+
+$('paletteToggles').onclick = e => {
+  const c = e.target.dataset.c; if (c === undefined) return;
+  const col = PALETTE[+c];
+  if (col.on && PALETTE.filter(x => x.on).length <= 2) return;
+  col.on = !col.on;
+  nearestCache = new Int16Array(32768).fill(-1);
+  renderPalettes(); buildPattern();
+};
+$('brushPalette').onclick = e => { const c = e.target.dataset.c; if (c !== undefined) setBrush(+c); };
+$('legend').onclick = e => { const d = e.target.closest('[data-c]'); if (d) setBrush(+d.dataset.c); };
+
+const drop = $('drop');
+drop.onclick = e => { if (e.target !== $('file')) $('file').click(); };
+$('file').onchange = e => loadFile(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0]); };
+document.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) loadFile(f);
+});
+window.addEventListener('resize', debounced(render));
+
+renderPalettes();
+fillPresets();
+</script>
+</body>
+</html>
